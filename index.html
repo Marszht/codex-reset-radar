@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Codex Reset 雷达</title>
+<meta name="description" content="跟踪 Tibo 的帖子，预测 Codex 是否 reset。非官方。">
+<style>
+:root{color-scheme:dark;--bg:#0b100d;--card:#141b16;--line:#243028;--text:#eef5ef;--muted:#9db3a4;--green:#2fbf71;--amber:#e8b33c}
+*{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:15px;font-weight:600;color:var(--muted);margin:0 0 14px;letter-spacing:.04em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 18px;margin-bottom:14px}
+.verdict{font-size:40px;font-weight:800;line-height:1.15;margin:0}
+.verdict .sub{color:var(--green);font-size:22px;font-weight:700;margin-left:8px}
+.window{font-size:24px;font-weight:700;margin:14px 0 4px}
+.note{color:var(--muted);font-size:13px;line-height:1.6;margin:4px 0}
+.probs{display:flex;gap:12px;margin:16px 0 4px}
+.prob{flex:1;background:#0f1511;border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.prob b{font-size:30px;display:block}
+.prob span{color:var(--muted);font-size:12px}
+.advice{font-size:15px;line-height:1.65;margin:14px 0 0}
+.meta{color:var(--muted);font-size:12.5px;line-height:1.7;margin-top:12px;word-break:break-word}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cal-head b{font-size:16px}
+.cal-head button{background:#0f1511;color:var(--text);border:1px solid var(--line);border-radius:10px;min-width:44px;min-height:44px;font-size:18px;cursor:pointer}
+table.cal{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed}
+table.cal th{color:var(--muted);font-size:12px;font-weight:500;padding:2px 0}
+table.cal td{height:52px;vertical-align:top;background:#0f1511;border:1px solid transparent;border-radius:10px;padding:5px 4px;font-size:14px}
+table.cal td.empty{background:transparent}
+table.cal td.today{border-color:var(--muted)}
+table.cal td.landed{background:rgba(47,191,113,.18);border-color:var(--green);cursor:pointer}
+table.cal td.predicted{border:1.5px dashed var(--amber);cursor:pointer}
+table.cal td .t{display:block;font-size:10.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden}
+.legend{color:var(--muted);font-size:12.5px;margin-top:10px;line-height:1.7}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+#day-detail{font-size:14px;line-height:1.7;margin-top:10px;word-break:break-word}
+a{color:#7fd6a8}
+details{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:6px 18px;margin-bottom:14px}
+summary{font-size:15px;font-weight:600;padding:14px 0;cursor:pointer;min-height:44px}
+.post{border-top:1px solid var(--line);padding:12px 0;font-size:14px;line-height:1.65;word-break:break-word}
+.post .when{color:var(--muted);font-size:12px}
+footer{color:var(--muted);font-size:12px;line-height:1.7;padding:6px 4px}
+@media(max-width:380px){.verdict{font-size:34px}.window{font-size:20px}table.cal td{height:46px;font-size:13px;padding:4px 3px}}
+</style>
+</head>
+<body>
+<main>
+<h1>CODEX RESET 雷达 · 非官方</h1>
+<section class="card">
+  <p class="verdict" id="verdict">加载中…</p>
+  <p class="window" id="window"></p>
+  <p class="note" id="window-note"></p>
+  <div class="probs">
+    <div class="prob"><b id="p24">–</b><span>未来 24 小时</span></div>
+    <div class="prob"><b id="p48">–</b><span>未来 48 小时</span></div>
+  </div>
+  <p class="note">概率为启发式估计，不是官方概率。</p>
+  <p class="advice" id="advice"></p>
+  <p class="meta" id="meta"></p>
+</section>
+<section class="card">
+  <div class="cal-head">
+    <button id="prev" aria-label="上个月">‹</button>
+    <b id="cal-title"></b>
+    <button id="next" aria-label="下个月">›</button>
+  </div>
+  <table class="cal"><thead><tr><th>一</th><th>二</th><th>三</th><th>四</th><th>五</th><th>六</th><th>日</th></tr></thead><tbody id="cal-body"></tbody></table>
+  <p class="legend"><span class="dot" style="background:var(--green)"></span>已落地 reset（北京时间）&nbsp; <span class="dot" style="border:1.5px dashed var(--amber)"></span>已预告 / 预计&nbsp; 点日期看详情</p>
+  <div id="day-detail"></div>
+</section>
+<details><summary>判断依据（Tibo 原帖）</summary><div id="evidence"></div></details>
+<details><summary>Tibo 近期帖子</summary><div id="feed"></div></details>
+<footer>数据聚合自 <a href="https://codex-reset.com">codex-reset.com</a> 公开接口，最终以 Tibo（@thsottiaux）原帖和你自己的 Codex 用量页为准。本站与 OpenAI 无关。</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const bj=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+const bjDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'});
+const bjTime=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',hour12:false});
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+let eventsByDay={},calCursor=null;
+function renderCalendar(){
+  const y=calCursor.getFullYear(),m=calCursor.getMonth();
+  $('cal-title').textContent=y+' 年 '+(m+1)+' 月';
+  const first=new Date(y,m,1),start=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate();
+  const todayKey=bjDate.format(new Date());
+  let html='',day=1;
+  for(let r=0;r<6&&day<=days;r++){
+    html+='<tr>';
+    for(let c=0;c<7;c++){
+      if((r===0&&c<start)||day>days){html+='<td class="empty"></td>';continue}
+      const key=y+'-'+String(m+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+      const evs=eventsByDay[key]||[];
+      const landed=evs.find(e=>e.kind==='landed'),pred=evs.find(e=>e.kind==='predicted');
+      const cls=[landed?'landed':pred?'predicted':'',key===todayKey?'today':''].join(' ').trim();
+      const t=landed?landed.time:pred?pred.time:'';
+      html+='<td class="'+cls+'" data-day="'+key+'">'+day+(t?'<span class="t">'+esc(t)+'</span>':'')+'</td>';
+      day++;
+    }
+    html+='</tr>';
+  }
+  $('cal-body').innerHTML=html;
+  document.querySelectorAll('#cal-body td[data-day]').forEach(td=>{
+    td.onclick=()=>{
+      const evs=eventsByDay[td.dataset.day]||[];
+      $('day-detail').innerHTML=evs.map(e=>
+        '<div>'+(e.kind==='landed'?'✅ 已落地':'🟡 已预告/预计')+' · '+esc(td.dataset.day)+' '+esc(e.time)+'<br>'+esc(e.summary)+
+        (e.url?' <a href="'+esc(e.url)+'" target="_blank" rel="noopener">原帖</a>':'')+'</div>').join('');
+    };
+  });
+}
+$('prev').onclick=()=>{calCursor.setMonth(calCursor.getMonth()-1);renderCalendar()};
+$('next').onclick=()=>{calCursor.setMonth(calCursor.getMonth()+1);renderCalendar()};
+function initCal(){
+  const nowBj=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Shanghai'}));
+  calCursor=new Date(nowBj.getFullYear(),nowBj.getMonth(),1);
+  renderCalendar();
+}
+async function load(){
+  try{
+    const [fc,tl,fd]=await Promise.all([
+      fetch('https://codex-reset.com/api/forecast').then(r=>r.json()),
+      fetch('https://codex-reset.com/api/timeline').then(r=>r.json()),
+      fetch('https://codex-reset.com/api/feed').then(r=>r.json())
+    ]);
+    const sig=fc.official_signal,score=fc.signal_score?.value??0;
+    const announced=fc.mode==='announced'&&sig;
+    let verdict,sub='',advice,p24,p48,winText='',winNote='';
+    if(announced){
+      verdict='已承诺';sub='明早到账';
+      p24=Math.min(97,Math.max(50,score-3));p48=Math.min(98,p24+4);
+      advice='行动建议：重置卡（banked reset）先别用，把重活排到预计窗口之后；窗口前额度见底也优先等这一波。';
+      const end=sig.window?.end_at?new Date(sig.window.end_at):null;
+      if(end){
+        const s=new Date(end-8.5*3600e3),e=new Date(end-7.75*3600e3);
+        winText='北京时间 '+bj.format(s).replace(/\s.*$/,'')+' '+bjTime.format(s)+'–'+bjTime.format(e);
+        winNote='窗口按近期落地规律推算，Tibo 只承诺了日期、未承诺具体时间。距窗口开始约 '+Math.max(0,Math.round((s-Date.now())/3600e3*10)/10)+' 小时。';
+        const key=bjDate.format(s);
+        (eventsByDay[key]=eventsByDay[key]||[]).push({kind:'predicted',time:bjTime.format(s)+'–'+bjTime.format(e),summary:sig.summary,url:sig.url});
+      }
+    }else if(score>=50){
+      verdict='强信号';p24=fc.probabilities?.rounded_24h??score;p48=fc.probabilities?.rounded_48h??score;
+      advice='行动建议：有较强信号但未明确承诺，重置卡先留着，再等一等确认。';
+    }else if(score>0){
+      verdict='弱信号';p24=fc.probabilities?.rounded_24h??score;p48=fc.probabilities?.rounded_48h??score;
+      advice='行动建议：只有弱信号，别把计划押在 reset 上；急用额度再考虑重置卡。';
+    }else{
+      verdict='无信号';p24=fc.probabilities?.rounded_24h??0;p48=fc.probabilities?.rounded_48h??0;
+      advice='行动建议：暂无 reset 信号，按正常额度节奏用。';
+    }
+    $('verdict').innerHTML=esc(verdict)+(sub?'<span class="sub">'+esc(sub)+'</span>':'');
+    $('window').textContent=winText;$('window-note').textContent=winNote;
+    $('p24').textContent=p24+'%';$('p48').textContent=p48+'%';
+    $('advice').textContent=advice;
+    $('meta').textContent=(fc.last_reset_at?'上次 reset 落地：北京时间 '+bj.format(new Date(fc.last_reset_at))+' · ':'')+'最后检查：北京时间 '+bjTime.format(new Date());
+    if(sig){
+      $('evidence').innerHTML='<div class="post"><div class="when">北京时间 '+bj.format(new Date(sig.at))+'</div>'+esc(sig.summary)+'<br><a href="'+esc(sig.url)+'" target="_blank" rel="noopener">查看原帖</a></div>';
+    }
+    (tl.events||[]).forEach(ev=>{
+      if(ev.observation_result==='reset_observed'&&(ev.observed_at||ev.announced_at)){
+        const at=new Date(ev.observed_at||ev.announced_at),key=bjDate.format(at);
+        (eventsByDay[key]=eventsByDay[key]||[]).push({kind:'landed',time:bjTime.format(at),summary:ev.summary,url:ev.url});
+      }
+    });
+    Object.keys(eventsByDay).forEach(k=>{
+      const landed=eventsByDay[k].filter(e=>e.kind==='landed').sort((a,b)=>a.time.localeCompare(b.time));
+      const pred=eventsByDay[k].filter(e=>e.kind==='predicted');
+      eventsByDay[k]=[...landed.slice(0,1),...pred];
+    });
+    initCal();
+    $('feed').innerHTML=(fd.tweets||[]).slice(0,10).map(t=>
+      '<div class="post"><div class="when">北京时间 '+bj.format(new Date(t.at))+'</div>'+esc(t.text)+'<br><a href="'+esc(t.url)+'" target="_blank" rel="noopener">原帖</a></div>').join('')||'<div class="post">暂无</div>';
+  }catch(err){
+    $('verdict').textContent='数据暂时取不到';
+    $('advice').textContent='公开数据接口暂时不可用，稍后刷新；不要据此判断有没有 reset。';
+    initCal();
+  }
+}
+load();
+</script>
+</body>
+</html>
